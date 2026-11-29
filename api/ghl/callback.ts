@@ -1,13 +1,13 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { getDatabasePool } from "../_lib/db";
-import { encryptToken } from "../_lib/token-crypto";
+import { getDatabasePool } from "../_lib/db.js";
+import { encryptToken } from "../_lib/token-crypto.js";
 import {
   buildCookie,
   clearOAuthStateCookie,
   createAgencySession,
   readOAuthStateCookie,
   verifyOAuthState,
-} from "../_lib/session";
+} from "../_lib/session.js";
 
 interface HighLevelTokenResponse {
   access_token?: string;
