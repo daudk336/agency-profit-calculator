@@ -66,7 +66,7 @@ export default function App() {
         </div>
         <div className="top-actions">
           <div className="top-badge">
-            <span className="status-dot" />
+            <span className={`status-dot ${ghlConnected ? "connected" : "disconnected"}`} />
             {ghlConnected === null ? "Checking connection" : ghlConnected ? "HighLevel connected" : "Manual mode"}
           </div>
           <a className="button-primary connect-button" href="/api/ghl/connect">
