@@ -107,7 +107,7 @@ export async function syncAgency(connectionId: string, agencyId: string): Promis
       usageLocations.push(...pageLocations);
       if (months.length === 0 && Array.isArray(usagePage.months)) {
         months = usagePage.months.filter((month): month is string =>
-          typeof month === "string" && /^\\d{4}-\\d{2}$/.test(month));
+          typeof month === "string" && /^\d{4}-\d{2}$/.test(month));
       }
       if (pageLocations.length < 100) break;
     }
