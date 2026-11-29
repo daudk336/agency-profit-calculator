@@ -40,10 +40,59 @@ export default function App() {
   const [ghlConnected, setGhlConnected] = useState<boolean | null>(null);
 
   useEffect(() => {
-    fetch("/api/ghl/status")
-      .then((response) => response.ok ? response.json() : Promise.reject())
-      .then((data: { connected?: boolean }) => setGhlConnected(Boolean(data.connected)))
-      .catch(() => setGhlConnected(false));
+    let active = true;
+
+    async function checkStatus(sessionToken?: string) {
+      const response = await fetch("/api/ghl/status", {
+        headers: sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {},
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error("Unable to check HighLevel connection");
+      const data = await response.json() as { connected?: boolean };
+      if (active) setGhlConnected(Boolean(data.connected));
+    }
+
+    if (window.parent === window) {
+      checkStatus().catch(() => active && setGhlConnected(false));
+      return () => { active = false; };
+    }
+
+    let settled = false;
+    const timeout = window.setTimeout(() => {
+      if (!settled && active) setGhlConnected(false);
+      window.removeEventListener("message", handleMessage);
+    }, 8000);
+
+    async function handleMessage(event: MessageEvent) {
+      if (event.source !== window.parent || event.data?.message !== "REQUEST_USER_DATA_RESPONSE") return;
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeout);
+      window.removeEventListener("message", handleMessage);
+
+      try {
+        const response = await fetch("/api/ghl/context", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ encryptedData: event.data.payload }),
+          cache: "no-store",
+        });
+        if (!response.ok) throw new Error("HighLevel identity could not be verified");
+        const result = await response.json() as { sessionToken: string };
+        await checkStatus(result.sessionToken);
+      } catch {
+        if (active) setGhlConnected(false);
+      }
+    }
+
+    window.addEventListener("message", handleMessage);
+    window.parent.postMessage({ message: "REQUEST_USER_DATA" }, "*");
+
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+      window.removeEventListener("message", handleMessage);
+    };
   }, []);
 
   function updateClient<K extends keyof Client>(id: string, key: K, value: Client[K]) {
@@ -69,7 +118,7 @@ export default function App() {
             <span className={`status-dot ${ghlConnected ? "connected" : "disconnected"}`} />
             {ghlConnected === null ? "Checking connection" : ghlConnected ? "HighLevel connected" : "Manual mode"}
           </div>
-          <a className="button-primary connect-button" href="/api/ghl/connect">
+          <a className="button-primary connect-button" href="/api/ghl/connect" target={window.parent === window ? undefined : "_top"}>
             {ghlConnected ? "Reconnect HighLevel" : "Connect HighLevel"}
           </a>
         </div>
