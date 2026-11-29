@@ -52,7 +52,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     res.status(200).json({
       ok: true,
-      sessionToken: createAgencySession(connection.agency_id, connection.connection_id),
+      sessionToken: createAgencySession(connection.agency_id, connection.connection_id, 15 * 60 * 1000),
       companyId,
     });
   } catch {

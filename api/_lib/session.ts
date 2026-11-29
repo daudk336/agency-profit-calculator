@@ -41,11 +41,11 @@ export function verifyOAuthState(state: string, cookieNonce: string): boolean {
   );
 }
 
-export function createAgencySession(agencyId: string, connectionId: string): string {
+export function createAgencySession(agencyId: string, connectionId: string, ttlMs = 30 * 24 * 60 * 60 * 1000): string {
   const payload = Buffer.from(JSON.stringify({
     agencyId,
     connectionId,
-    expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
+    expiresAt: Date.now() + Math.max(60_000, Math.min(ttlMs, 30 * 24 * 60 * 60 * 1000)),
   })).toString("base64url");
   return `${payload}.${signature(`session:${payload}`)}`;
 }
