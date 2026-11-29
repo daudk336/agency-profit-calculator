@@ -147,7 +147,7 @@ export async function syncAgency(connectionId: string, agencyId: string): Promis
 
     await pool.query(
       `UPDATE app.sync_runs
-       SET status = 'completed', completed_at = now(), locations_synced = $2,
+       SET status = 'succeeded', completed_at = now(), locations_synced = $2,
            usage_records_synced = $3, metadata = $4::jsonb
        WHERE id = $1`,
       [runId, locations.length, usageRecordsSynced,
