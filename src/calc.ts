@@ -14,7 +14,7 @@ export function calculateClient(client: Client): ClientCalculation {
   const subscription = validInput(client.monthlySubscription);
   const usageCost = validInput(client.usageCost);
   const markupPercent = validInput(client.usageMarkupPercent);
-  const usageRevenue = finite(usageCost * (markupPercent / 100));
+  const usageRevenue = finite(usageCost * (1 + markupPercent / 100));
   const monthlyRevenue = finite(subscription + usageRevenue);
   const monthlyProfit = finite(monthlyRevenue - usageCost);
   const marginPercent = monthlyRevenue > 0
