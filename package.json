@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && npm run typecheck:api && vite build",
     "test": "vitest run",
-    "typecheck:api": "tsc --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --strict --esModuleInterop --skipLibCheck --types node api/health.ts api/ghl/*.ts api/_lib/*.ts"
+    "typecheck:api": "tsc --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --strict --esModuleInterop --skipLibCheck --types node api/health.ts api/dashboard.ts api/ghl/*.ts api/cron/*.ts api/_lib/*.ts"
   },
   "dependencies": {
     "react": "^19.1.0",
