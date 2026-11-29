@@ -2,7 +2,7 @@ import { getDatabasePool } from "./db.js";
 import { decryptToken, encryptToken } from "./token-crypto.js";
 
 const API_BASE = "https://services.leadconnectorhq.com";
-const API_VERSION = "2021-07-28";
+const API_VERSION = "v3";
 
 interface ConnectionRow {
   id: string;
