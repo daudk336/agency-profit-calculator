@@ -82,7 +82,7 @@ export function getAgencySession(request: VercelRequest): AgencySession | null {
 }
 
 export function clearOAuthStateCookie(secure: boolean): string {
-  return `ghl_oauth_state=; HttpOnly; Secure; SameSite=Lax; Path=/api/ghl/callback; Max-Age=0`;
+  return `ghl_oauth_state=; HttpOnly; SameSite=Lax; Path=/api/ghl/callback; Max-Age=0${secure ? "; Secure" : ""}`;
 }
 
 export function buildCookie(name: string, value: string, options: {
