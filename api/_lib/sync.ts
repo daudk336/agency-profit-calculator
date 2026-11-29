@@ -24,7 +24,7 @@ function numeric(value: unknown): number | null {
 }
 
 export function isValidUsageMonth(value: unknown): value is string {
-  return typeof value === "string" && /^\\d{4}-\\d{2}$/.test(value);
+  return typeof value === "string" && /^[0-9]{4}-[0-9]{2}$/.test(value);
 }
 
 export function extractMonthlyAmount(row: Record<string, unknown>, month: string): number | null {
