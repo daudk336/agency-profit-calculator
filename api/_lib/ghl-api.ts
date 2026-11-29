@@ -112,6 +112,13 @@ export async function getFreshAccessToken(connectionId: string, agencyId: string
     return tokens.access_token;
   } catch (error) {
     try { await client.query("ROLLBACK"); } catch { /* transaction may already be closed */ }
+    const message = error instanceof Error ? error.message : "token_refresh_failed";
+    try {
+      await pool.query(
+        "UPDATE app.ghl_connections SET last_error = $2, updated_at = now() WHERE id = $1",
+        [connectionId, message.slice(0, 500)],
+      );
+    } catch { /* preserve the original refresh failure */ }
     throw error;
   } finally {
     client.release();
