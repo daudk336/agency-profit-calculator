@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { decryptToken, encryptToken } from "./token-crypto";
+import { decryptToken, encryptToken } from "./token-crypto.js";
 
 const originalKey = process.env.GHL_TOKEN_ENCRYPTION_KEY;
 
