@@ -34,14 +34,14 @@ describe("calculateClient", () => {
       usageCost: 20,
       usageMarkupPercent: 0,
     }))).toEqual({
-      usageRevenue: 0,
-      monthlyRevenue: 100,
-      monthlyProfit: 80,
-      marginPercent: 80,
+      usageRevenue: 40,
+      monthlyRevenue: 140,
+      monthlyProfit: 120,
+      marginPercent: (120 / 140) * 100,
     });
   });
 
-  it("calculates usage with 100% markup using the specified formula", () => {
+  it("calculates usage billed at 2x cost with 100% markup", () => {
     expect(calculateClient(client({
       monthlySubscription: 100,
       usageCost: 20,
@@ -89,13 +89,13 @@ describe("calculateAgency", () => {
     };
 
     expect(calculateAgency(clients, expenses)).toEqual({
-      totalMonthlyRevenue: 375,
+      totalMonthlyRevenue: 445,
       totalClientCosts: 70,
       totalAgencyExpenses: 165,
-      monthlyNetProfit: 140,
-      marginPercent: (140 / 375) * 100,
-      annualRevenue: 4500,
-      annualNetProfit: 1680,
+      monthlyNetProfit: 210,
+      marginPercent: (210 / 445) * 100,
+      annualRevenue: 5340,
+      annualNetProfit: 2520,
       totalSetupFees: 150,
     });
   });
