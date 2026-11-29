@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { buildCookie, createOAuthState } from "../_lib/session";
+import { buildCookie, createOAuthState } from "../_lib/session.js";
 
 const AUTH_URL = "https://marketplace.gohighlevel.com/v2/oauth/chooselocation";
 const REQUIRED_SCOPES = ["locations.readonly", "wallet.readonly"];
