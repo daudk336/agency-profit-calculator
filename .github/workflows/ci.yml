@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, feat/neon-backend-ghl-oauth-foundation]
+    branches: [main, feat/neon-backend-ghl-oauth-foundation, feat/automatic-highlevel-sync]
   workflow_dispatch:
 
 permissions:
