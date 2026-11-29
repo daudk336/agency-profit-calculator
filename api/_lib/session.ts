@@ -60,7 +60,9 @@ function cookieValue(request: VercelRequest, name: string): string | null {
 }
 
 export function getAgencySession(request: VercelRequest): AgencySession | null {
-  const token = cookieValue(request, "agency_session");
+  const authorization = request.headers.authorization ?? "";
+  const bearer = authorization.startsWith("Bearer ") ? authorization.slice(7) : null;
+  const token = bearer || cookieValue(request, "agency_session");
   if (!token) return null;
 
   const [payload, suppliedSignature, extra] = token.split(".");
