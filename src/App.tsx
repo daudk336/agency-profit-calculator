@@ -162,6 +162,42 @@ export default function App() {
     setExpenses((current) => ({ ...current, [key]: value }));
   }
 
+  async function savePricing(clientId: string) {
+    const client = clients.find((item) => item.id === clientId);
+    if (!client || !ghlConnected) return;
+    try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (sessionToken) headers.Authorization = `Bearer ${sessionToken}`;
+      const response = await fetch("/api/location-pricing", {
+        method: "PUT", headers,
+        body: JSON.stringify({
+          locationId: client.id,
+          monthlySubscription: client.monthlySubscription,
+          setupFee: client.setupFee,
+          usageMarkupPercent: client.usageMarkupPercent,
+        }),
+      });
+      if (!response.ok) throw new Error("Could not save client pricing");
+    } catch (error) {
+      setSyncError(error instanceof Error ? error.message : "Could not save client pricing");
+    }
+  }
+
+  async function saveExpense(category: keyof AgencyExpenses) {
+    if (!ghlConnected) return;
+    try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (sessionToken) headers.Authorization = `Bearer ${sessionToken}`;
+      const response = await fetch("/api/agency-expenses", {
+        method: "PUT", headers,
+        body: JSON.stringify({ category, amount: expenses[category] }),
+      });
+      if (!response.ok) throw new Error("Could not save agency expense");
+    } catch (error) {
+      setSyncError(error instanceof Error ? error.message : "Could not save agency expense");
+    }
+  }
+
   async function runSync() {
     setSyncing(true);
     setSyncError(null);
@@ -276,12 +312,15 @@ export default function App() {
                           <td><input className="client-name" aria-label="Client name" placeholder="Client name" value={client.name}
                             onChange={(event) => updateClient(client.id, "name", event.target.value)} /></td>
                           <td><input aria-label="Monthly subscription" type="number" min="0" step="any" value={client.monthlySubscription}
+                            onBlur={() => savePricing(client.id)}
                             onChange={(event) => updateClient(client.id, "monthlySubscription", readNonNegativeNumber(event.target.value))} /></td>
                           <td><input aria-label="Setup fee" type="number" min="0" step="any" value={client.setupFee}
+                            onBlur={() => savePricing(client.id)}
                             onChange={(event) => updateClient(client.id, "setupFee", readNonNegativeNumber(event.target.value))} /></td>
                           <td><input aria-label="Usage cost" type="number" min="0" step="any" value={client.usageCost}
                             onChange={(event) => updateClient(client.id, "usageCost", readNonNegativeNumber(event.target.value))} /></td>
                           <td><input aria-label="Usage markup percentage" type="number" min="0" step="any" value={client.usageMarkupPercent}
+                            onBlur={() => savePricing(client.id)}
                             onChange={(event) => updateClient(client.id, "usageMarkupPercent", readNonNegativeNumber(event.target.value))} /></td>
                           <td className="calculated">{money(result.usageRevenue)}</td>
                           <td className="calculated">{money(result.monthlyRevenue)}</td>
@@ -314,7 +353,7 @@ export default function App() {
                   <label className="expense-row" key={field.key}>
                     <span>{field.label}</span>
                     <input className="expense-input" aria-label={field.label} type="number" min="0" step="any"
-                      value={expenses[field.key]} onChange={(event) => updateExpense(field.key, readNonNegativeNumber(event.target.value))} />
+                      value={expenses[field.key]} onBlur={() => saveExpense(field.key)} onChange={(event) => updateExpense(field.key, readNonNegativeNumber(event.target.value))} />
                   </label>
                 ))}
               </div>
