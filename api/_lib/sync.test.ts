@@ -22,7 +22,7 @@ describe("extractMonthlyAmount", () => {
 
   it("accepts the YYYY-MM month identifiers returned by the wallet API", () => {
     const walletMonths = ["2026-11"];
-    const accepted = walletMonths.filter((month) => /^\\\\d{4}-\\\\d{2}$/.test(month));
+    const accepted = walletMonths.filter((month) => /^\\d{4}-\\d{2}$/.test(month));
     expect(accepted).toEqual(["2026-11"]);
   });
 
