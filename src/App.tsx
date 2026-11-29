@@ -68,6 +68,8 @@ export default function App() {
           <thead>
             <tr>
               {clientFields.map((field) => <th key={field.key}>{field.label}</th>)}
+              <th>Usage revenue</th>
+              <th>Monthly revenue</th>
               <th>Monthly profit</th>
               <th>Margin %</th>
               <th>Action</th>
@@ -101,6 +103,8 @@ export default function App() {
                       )}
                     </td>
                   ))}
+                  <td>{result.usageRevenue}</td>
+                  <td>{result.monthlyRevenue}</td>
                   <td>{result.monthlyProfit}</td>
                   <td>{result.marginPercent}</td>
                   <td>
