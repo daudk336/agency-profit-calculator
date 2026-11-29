@@ -152,6 +152,74 @@ export default function App() {
     };
   }, []);
 
+
+  // Refresh the 15-minute bearer session before it expires. HighLevel documents
+  // REQUEST_USER_DATA as a repeatable parent-window request for Custom Pages.
+  useEffect(() => {
+    if (!sessionToken || window.parent === window) return;
+
+    let active = true;
+    let pending = false;
+    let timeoutId = 0;
+
+    async function refreshEmbeddedSession() {
+      if (pending || !active) return;
+      pending = true;
+
+      try {
+        const encryptedData = await new Promise<string>((resolve, reject) => {
+          const timeout = window.setTimeout(() => {
+            window.removeEventListener("message", handleMessage);
+            reject(new Error("Timed out refreshing HighLevel session"));
+          }, 8000);
+          timeoutId = timeout;
+
+          function handleMessage(event: MessageEvent) {
+            if (event.source !== window.parent || event.data?.message !== "REQUEST_USER_DATA_RESPONSE") return;
+            window.clearTimeout(timeout);
+            window.removeEventListener("message", handleMessage);
+            if (typeof event.data.payload !== "string" || !event.data.payload) {
+              reject(new Error("HighLevel returned an invalid session payload"));
+              return;
+            }
+            resolve(event.data.payload);
+          }
+
+          window.addEventListener("message", handleMessage);
+          window.parent.postMessage({ message: "REQUEST_USER_DATA" }, "*");
+        });
+
+        const response = await fetch("/api/ghl/context", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ encryptedData }),
+          cache: "no-store",
+        });
+        if (!response.ok) throw new Error("Could not refresh HighLevel session");
+        const result = await response.json() as { sessionToken?: string };
+        if (!result.sessionToken) throw new Error("HighLevel session refresh returned no token");
+        if (active) {
+          setSessionToken(result.sessionToken);
+          setSyncError(null);
+        }
+      } catch (error) {
+        if (active) setSyncError(error instanceof Error ? error.message : "Could not refresh HighLevel session");
+      } finally {
+        pending = false;
+      }
+    }
+
+    const interval = window.setInterval(() => {
+      void refreshEmbeddedSession();
+    }, 10 * 60 * 1000);
+
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      if (timeoutId) window.clearTimeout(timeoutId);
+    };
+  }, [sessionToken]);
+
   function updateClient<K extends keyof Client>(id: string, key: K, value: Client[K]) {
     setClients((current) =>
       current.map((client) => client.id === id ? { ...client, [key]: value } : client),
