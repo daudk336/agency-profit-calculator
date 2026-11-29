@@ -25,7 +25,7 @@ describe("GHL OAuth token encryption", () => {
     process.env.GHL_TOKEN_ENCRYPTION_KEY = "b".repeat(64);
     const encrypted = encryptToken("token");
     const parts = encrypted.split(".");
-    parts[3] = `${parts[3].slice(0, -1)}A`;
+    parts[3] = `${parts[3][0] === "A" ? "B" : "A"}${parts[3].slice(1)}`;
     expect(() => decryptToken(parts.join("."))).toThrow();
   });
 });
