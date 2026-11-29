@@ -25,8 +25,12 @@ h1,h2,h3,p { margin-top: 0; }
 h1,h2,h3 { font-family: 'Manrope', sans-serif; }
 h1 { font-size: clamp(27px, 3vw, 38px); letter-spacing: -.045em; margin-bottom: 8px; }
 .subtitle { color: var(--muted); margin: 0; font-size: 14px; }
+.top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.connect-button { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; white-space: nowrap; }
 .top-badge { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #d9e9df; background: #eff8f2; color: #226342; border-radius: 999px; padding: 9px 13px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.status-dot { width: 7px; height: 7px; background: #28a464; border-radius: 50%; }
+.status-dot { width: 7px; height: 7px; background: #9aa79f; border-radius: 50%; }
+.status-dot.connected { background: #28a464; }
+.status-dot.disconnected { background: #d49a45; }
 .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
 .summary-card { background: var(--surface); border: 1px solid var(--line); border-radius: 15px; padding: 19px 20px; box-shadow: 0 2px 8px #193d2810; }
 .summary-label { color: var(--muted); font-size: 12px; font-weight: 600; margin-bottom: 12px; }
