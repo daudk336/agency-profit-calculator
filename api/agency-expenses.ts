@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getDatabasePool } from "./_lib/db.js";
 import { getAgencySession } from "./_lib/session.js";
 
-const CATEGORIES = new Set(["ghlPlan", "software", "staff", "advertising", "other"]);
+const CATEGORY_MAP: Record<string, string> = { ghlPlan: "ghl_plan", software: "software", staff: "staff", advertising: "advertising", other: "other" };
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   res.setHeader("Cache-Control", "no-store");
@@ -17,9 +17,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return;
   }
   const body = req.body && typeof req.body === "object" ? req.body as Record<string, unknown> : {};
-  const category = typeof body.category === "string" ? body.category : "";
+  const requestedCategory = typeof body.category === "string" ? body.category : "";
+  const category = CATEGORY_MAP[requestedCategory] ?? "";
   const amount = typeof body.amount === "number" ? body.amount : Number(body.amount);
-  if (!CATEGORIES.has(category) || !Number.isFinite(amount) || amount < 0 || amount > 1_000_000_000) {
+  if (!category || !Number.isFinite(amount) || amount < 0 || amount > 1_000_000_000) {
     res.status(400).json({ ok: false, error: "invalid_expense" });
     return;
   }
