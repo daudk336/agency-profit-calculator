@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { calculateAgency, calculateClient } from "./calc";
 import type { AgencyExpenses, Client } from "./types";
 import "./App.css";
@@ -37,6 +37,14 @@ export default function App() {
   const [clients, setClients] = useState<Client[]>([]);
   const [expenses, setExpenses] = useState<AgencyExpenses>(emptyExpenses);
   const totals = calculateAgency(clients, expenses);
+  const [ghlConnected, setGhlConnected] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    fetch("/api/ghl/status")
+      .then((response) => response.ok ? response.json() : Promise.reject())
+      .then((data: { connected?: boolean }) => setGhlConnected(Boolean(data.connected)))
+      .catch(() => setGhlConnected(false));
+  }, []);
 
   function updateClient<K extends keyof Client>(id: string, key: K, value: Client[K]) {
     setClients((current) =>
@@ -56,7 +64,15 @@ export default function App() {
           <h1>Agency profitability</h1>
           <p className="subtitle">See what your clients earn you, what they cost, and what stays in the business.</p>
         </div>
-        <div className="top-badge"><span className="status-dot" /> Live calculations</div>
+        <div className="top-actions">
+          <div className="top-badge">
+            <span className="status-dot" />
+            {ghlConnected === null ? "Checking connection" : ghlConnected ? "HighLevel connected" : "Manual mode"}
+          </div>
+          <a className="button-primary connect-button" href="/api/ghl/connect">
+            {ghlConnected ? "Reconnect HighLevel" : "Connect HighLevel"}
+          </a>
+        </div>
       </header>
 
       <section className="summary-grid" aria-label="Agency overview">
