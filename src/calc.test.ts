@@ -28,16 +28,16 @@ describe("calculateClient", () => {
     });
   });
 
-  it("calculates usage with 0% markup", () => {
+  it("calculates usage billed at cost with 0% markup", () => {
     expect(calculateClient(client({
       monthlySubscription: 100,
       usageCost: 20,
       usageMarkupPercent: 0,
     }))).toEqual({
-      usageRevenue: 40,
-      monthlyRevenue: 140,
-      monthlyProfit: 120,
-      marginPercent: (120 / 140) * 100,
+      usageRevenue: 20,
+      monthlyRevenue: 120,
+      monthlyProfit: 100,
+      marginPercent: (100 / 120) * 100,
     });
   });
 
@@ -47,10 +47,10 @@ describe("calculateClient", () => {
       usageCost: 20,
       usageMarkupPercent: 100,
     }))).toEqual({
-      usageRevenue: 20,
-      monthlyRevenue: 120,
-      monthlyProfit: 100,
-      marginPercent: (100 / 120) * 100,
+      usageRevenue: 40,
+      monthlyRevenue: 140,
+      monthlyProfit: 120,
+      marginPercent: (120 / 140) * 100,
     });
   });
 });
