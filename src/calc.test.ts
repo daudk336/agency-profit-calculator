@@ -53,6 +53,19 @@ describe("calculateClient", () => {
       marginPercent: (120 / 140) * 100,
     });
   });
+
+  it("calculates the $400 subscription, $300 usage cost, and 75% markup example", () => {
+    expect(calculateClient(client({
+      monthlySubscription: 400,
+      usageCost: 300,
+      usageMarkupPercent: 75,
+    }))).toEqual({
+      usageRevenue: 525,
+      monthlyRevenue: 925,
+      monthlyProfit: 625,
+      marginPercent: (625 / 925) * 100,
+    });
+  });
 });
 
 describe("calculateAgency", () => {
