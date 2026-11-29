@@ -49,17 +49,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   }
 
   try {
+    const tokenBody = new URLSearchParams({
+      client_id: GHL_CLIENT_ID,
+      client_secret: GHL_CLIENT_SECRET,
+      grant_type: "authorization_code",
+      code,
+      user_type: "Company",
+      redirect_uri: GHL_REDIRECT_URI,
+    });
+
     const tokenResponse = await fetch("https://services.leadconnectorhq.com/oauth/token", {
       method: "POST",
-      headers: { Accept: "application/json", "Content-Type": "application/json" },
-      body: JSON.stringify({
-        client_id: GHL_CLIENT_ID,
-        client_secret: GHL_CLIENT_SECRET,
-        grant_type: "authorization_code",
-        code,
-        user_type: "Company",
-        redirect_uri: GHL_REDIRECT_URI,
-      }),
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: tokenBody.toString(),
     });
 
     if (!tokenResponse.ok) {
