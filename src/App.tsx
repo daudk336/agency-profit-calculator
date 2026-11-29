@@ -1,39 +1,24 @@
 import { useState } from "react";
 import { calculateAgency, calculateClient } from "./calc";
 import type { AgencyExpenses, Client } from "./types";
+import "./App.css";
 
 const emptyExpenses: AgencyExpenses = {
-  ghlPlan: 0,
-  software: 0,
-  staff: 0,
-  advertising: 0,
-  other: 0,
+  ghlPlan: 0, software: 0, staff: 0, advertising: 0, other: 0,
 };
 
-const clientFields: { key: keyof Omit<Client, "id">; label: string; numeric: boolean }[] = [
-  { key: "name", label: "Client name", numeric: false },
-  { key: "monthlySubscription", label: "Monthly subscription", numeric: true },
-  { key: "setupFee", label: "Setup fee", numeric: true },
-  { key: "usageCost", label: "Usage cost", numeric: true },
-  { key: "usageMarkupPercent", label: "Usage markup %", numeric: true },
-];
-
 const expenseFields: { key: keyof AgencyExpenses; label: string }[] = [
-  { key: "ghlPlan", label: "GHL plan" },
-  { key: "software", label: "Software" },
-  { key: "staff", label: "Staff" },
+  { key: "ghlPlan", label: "HighLevel plan" },
+  { key: "software", label: "Other software" },
+  { key: "staff", label: "Staff & contractors" },
   { key: "advertising", label: "Advertising" },
-  { key: "other", label: "Other" },
+  { key: "other", label: "Other expenses" },
 ];
 
 function newClient(): Client {
   return {
-    id: crypto.randomUUID(),
-    name: "",
-    monthlySubscription: 0,
-    setupFee: 0,
-    usageCost: 0,
-    usageMarkupPercent: 0,
+    id: crypto.randomUUID(), name: "",
+    monthlySubscription: 0, setupFee: 0, usageCost: 0, usageMarkupPercent: 0,
   };
 }
 
@@ -42,6 +27,11 @@ function readNonNegativeNumber(value: string): number {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 }
+
+const money = (value: number) => new Intl.NumberFormat("en-US", {
+  style: "currency", currency: "USD", maximumFractionDigits: 2,
+}).format(value);
+const percent = (value: number) => `${value.toFixed(2)}%`;
 
 export default function App() {
   const [clients, setClients] = useState<Client[]>([]);
@@ -59,101 +49,143 @@ export default function App() {
   }
 
   return (
-    <main>
-      <h1>Agency Profitability Calculator</h1>
+    <main className="app-shell">
+      <header className="topbar">
+        <div>
+          <p className="eyebrow">Agency Utility Hub · Finance</p>
+          <h1>Agency profitability</h1>
+          <p className="subtitle">See what your clients earn you, what they cost, and what stays in the business.</p>
+        </div>
+        <div className="top-badge"><span className="status-dot" /> Live calculations</div>
+      </header>
 
-      <section>
-        <h2>Clients</h2>
-        <table>
-          <thead>
-            <tr>
-              {clientFields.map((field) => <th key={field.key}>{field.label}</th>)}
-              <th>Usage revenue</th>
-              <th>Monthly revenue</th>
-              <th>Monthly profit</th>
-              <th>Margin %</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {clients.map((client) => {
-              const result = calculateClient(client);
-              return (
-                <tr key={client.id}>
-                  {clientFields.map((field) => (
-                    <td key={field.key}>
-                      {field.numeric ? (
-                        <input
-                          type="number"
-                          min="0"
-                          step="any"
-                          value={client[field.key] as number}
-                          onChange={(event) => updateClient(
-                            client.id,
-                            field.key,
-                            readNonNegativeNumber(event.target.value) as Client[typeof field.key],
-                          )}
-                        />
-                      ) : (
-                        <input
-                          type="text"
-                          value={client.name}
-                          onChange={(event) => updateClient(client.id, "name", event.target.value)}
-                        />
-                      )}
-                    </td>
-                  ))}
-                  <td>{result.usageRevenue}</td>
-                  <td>{result.monthlyRevenue}</td>
-                  <td>{result.monthlyProfit}</td>
-                  <td>{result.marginPercent}</td>
-                  <td>
-                    <button type="button" onClick={() =>
-                      setClients((current) => current.filter((item) => item.id !== client.id))
-                    }>Remove</button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <button type="button" onClick={() => setClients((current) => [...current, newClient()])}>
-          Add client
-        </button>
+      <section className="summary-grid" aria-label="Agency overview">
+        <article className="summary-card">
+          <p className="summary-label">Monthly revenue</p>
+          <p className="summary-value">{money(totals.totalMonthlyRevenue)}</p>
+          <p className="summary-foot">Recurring client revenue</p>
+        </article>
+        <article className="summary-card">
+          <p className="summary-label">Monthly net profit</p>
+          <p className={`summary-value ${totals.monthlyNetProfit >= 0 ? "positive" : ""}`}>{money(totals.monthlyNetProfit)}</p>
+          <p className="summary-foot">After client costs and agency expenses</p>
+        </article>
+        <article className="summary-card">
+          <p className="summary-label">Profit margin</p>
+          <p className="summary-value">{percent(totals.marginPercent)}</p>
+          <p className="summary-foot">Net profit as a share of revenue</p>
+        </article>
+        <article className="summary-card">
+          <p className="summary-label">Annual net profit</p>
+          <p className="summary-value">{money(totals.annualNetProfit)}</p>
+          <p className="summary-foot">Current month × 12</p>
+        </article>
       </section>
 
-      <section>
-        <h2>Agency expenses (monthly)</h2>
-        {expenseFields.map((field) => (
-          <div key={field.key}>
-            <label>
-              {field.label}{" "}
-              <input
-                type="number"
-                min="0"
-                step="any"
-                value={expenses[field.key]}
-                onChange={(event) => updateExpense(
-                  field.key,
-                  readNonNegativeNumber(event.target.value),
-                )}
-              />
-            </label>
+      <div className="content-grid">
+        <section className="panel">
+          <div className="panel-header">
+            <div>
+              <h2 className="panel-title">Client breakdown</h2>
+              <p className="panel-description">Add each client and enter their monthly subscription and usage details.</p>
+            </div>
+            <button className="button-primary" type="button" onClick={() => setClients((current) => [...current, newClient()])}>
+              + Add client
+            </button>
           </div>
-        ))}
-      </section>
 
-      <section>
-        <h2>Results</h2>
-        <p>Total monthly revenue: {totals.totalMonthlyRevenue}</p>
-        <p>Total client costs: {totals.totalClientCosts}</p>
-        <p>Total agency expenses: {totals.totalAgencyExpenses}</p>
-        <p>Monthly net profit: {totals.monthlyNetProfit}</p>
-        <p>Margin %: {totals.marginPercent}</p>
-        <p>Annual revenue: {totals.annualRevenue}</p>
-        <p>Annual net profit: {totals.annualNetProfit}</p>
-        <p>Total setup fees: {totals.totalSetupFees}</p>
-      </section>
+          {clients.length === 0 ? (
+            <div className="empty-state">
+              <div className="empty-icon">＋</div>
+              <h3>Start with your first client</h3>
+              <p>Enter subscription revenue, usage costs and your markup to calculate client profitability.</p>
+              <button className="button-primary" type="button" onClick={() => setClients([newClient()])}>Add your first client</button>
+            </div>
+          ) : (
+            <>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Client</th><th>Subscription</th><th>Setup fee</th><th>Usage cost</th>
+                      <th>Markup %</th><th>Usage revenue</th><th>Total revenue</th>
+                      <th>Client profit</th><th>Margin</th><th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {clients.map((client) => {
+                      const result = calculateClient(client);
+                      return (
+                        <tr key={client.id}>
+                          <td><input className="client-name" aria-label="Client name" placeholder="Client name" value={client.name}
+                            onChange={(event) => updateClient(client.id, "name", event.target.value)} /></td>
+                          <td><input aria-label="Monthly subscription" type="number" min="0" step="any" value={client.monthlySubscription}
+                            onChange={(event) => updateClient(client.id, "monthlySubscription", readNonNegativeNumber(event.target.value))} /></td>
+                          <td><input aria-label="Setup fee" type="number" min="0" step="any" value={client.setupFee}
+                            onChange={(event) => updateClient(client.id, "setupFee", readNonNegativeNumber(event.target.value))} /></td>
+                          <td><input aria-label="Usage cost" type="number" min="0" step="any" value={client.usageCost}
+                            onChange={(event) => updateClient(client.id, "usageCost", readNonNegativeNumber(event.target.value))} /></td>
+                          <td><input aria-label="Usage markup percentage" type="number" min="0" step="any" value={client.usageMarkupPercent}
+                            onChange={(event) => updateClient(client.id, "usageMarkupPercent", readNonNegativeNumber(event.target.value))} /></td>
+                          <td className="calculated">{money(result.usageRevenue)}</td>
+                          <td className="calculated">{money(result.monthlyRevenue)}</td>
+                          <td className="profit">{money(result.monthlyProfit)}</td>
+                          <td className="calculated">{percent(result.marginPercent)}</td>
+                          <td><button className="remove-button" type="button" aria-label={`Remove ${client.name || "client"}`}
+                            onClick={() => setClients((current) => current.filter((item) => item.id !== client.id))}>Remove</button></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <div className="table-footer">
+                <p className="helper-text">{clients.length} {clients.length === 1 ? "client" : "clients"} included · All figures update automatically</p>
+                <button className="button-secondary" type="button" onClick={() => setClients((current) => [...current, newClient()])}>+ Add another client</button>
+              </div>
+            </>
+          )}
+        </section>
+
+        <aside>
+          <section className="panel">
+            <div className="panel-header">
+              <div><h2 className="panel-title">Agency expenses</h2><p className="panel-description">Your monthly operating costs.</p></div>
+            </div>
+            <div className="panel-body">
+              <div className="expense-list">
+                {expenseFields.map((field) => (
+                  <label className="expense-row" key={field.key}>
+                    <span>{field.label}</span>
+                    <input className="expense-input" aria-label={field.label} type="number" min="0" step="any"
+                      value={expenses[field.key]} onChange={(event) => updateExpense(field.key, readNonNegativeNumber(event.target.value))} />
+                  </label>
+                ))}
+              </div>
+              <div className="expense-total"><span>Total expenses</span><strong>{money(totals.totalAgencyExpenses)}</strong></div>
+            </div>
+          </section>
+
+          <section className="panel">
+            <div className="panel-header">
+              <div><h2 className="panel-title">Profit summary</h2><p className="panel-description">How the monthly numbers add up.</p></div>
+            </div>
+            <div className="panel-body">
+              <div className="result-list">
+                <div className="result-row"><span>Client revenue</span><strong>{money(totals.totalMonthlyRevenue)}</strong></div>
+                <div className="result-row"><span>Client usage costs</span><strong>− {money(totals.totalClientCosts)}</strong></div>
+                <div className="result-row"><span>Agency expenses</span><strong>− {money(totals.totalAgencyExpenses)}</strong></div>
+                <div className="result-row highlight"><span>Monthly net profit</span><strong>{money(totals.monthlyNetProfit)}</strong></div>
+                <div className="result-row"><span>Annual revenue</span><strong>{money(totals.annualRevenue)}</strong></div>
+                <div className="result-row"><span>Annual net profit</span><strong>{money(totals.annualNetProfit)}</strong></div>
+                <div className="result-row"><span>One-time setup fees</span><strong>{money(totals.totalSetupFees)}</strong></div>
+              </div>
+              <p className="result-note">Usage markup is your agency's setting. A 75% markup means a $300 cost is billed as $525, before the subscription is added.</p>
+            </div>
+          </section>
+        </aside>
+      </div>
+      <p className="footer-note">Estimates are based on the figures you enter. Setup fees are shown separately and are not included in recurring revenue.</p>
     </main>
   );
 }
