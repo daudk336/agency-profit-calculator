@@ -38,6 +38,10 @@ export default function App() {
   const [expenses, setExpenses] = useState<AgencyExpenses>(emptyExpenses);
   const totals = calculateAgency(clients, expenses);
   const [ghlConnected, setGhlConnected] = useState<boolean | null>(null);
+  const [sessionToken, setSessionToken] = useState("");
+  const [syncing, setSyncing] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -49,7 +53,60 @@ export default function App() {
       });
       if (!response.ok) throw new Error("Unable to check HighLevel connection");
       const data = await response.json() as { connected?: boolean };
-      if (active) setGhlConnected(Boolean(data.connected));
+      if (active) {
+        setGhlConnected(Boolean(data.connected));
+        setSessionToken(sessionToken ?? "");
+      }
+      if (data.connected) {
+        try {
+          if (active) setSyncing(true);
+          await fetch("/api/ghl/sync", {
+            method: "POST",
+            headers: sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {},
+            cache: "no-store",
+          }).then(async (syncResponse) => {
+            if (!syncResponse.ok) {
+              const errorData = await syncResponse.json().catch(() => ({})) as { error?: string };
+              throw new Error(errorData.error ?? "Automatic sync failed");
+            }
+          });
+          const dashboardResponse = await fetch("/api/dashboard", {
+            headers: sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {},
+            cache: "no-store",
+          });
+          if (!dashboardResponse.ok) throw new Error("Could not load synced agency data");
+          const dashboard = await dashboardResponse.json() as {
+            locations?: Array<{ id: string; name: string; monthlySubscription: number; setupFee: number; usageMarkupPercent: number; usageCost: number }>;
+            expenses?: Array<{ category: string; amount: number; frequency: string }>;
+            latestSync?: { completedAt?: string | null } | null;
+          };
+          if (active) {
+            setClients((dashboard.locations ?? []).map((location) => ({
+              id: location.id,
+              name: location.name,
+              monthlySubscription: Number(location.monthlySubscription) || 0,
+              setupFee: Number(location.setupFee) || 0,
+              usageCost: Number(location.usageCost) || 0,
+              usageMarkupPercent: Number(location.usageMarkupPercent) || 0,
+            })));
+            const nextExpenses = { ...emptyExpenses };
+            for (const expense of dashboard.expenses ?? []) {
+              const key = expense.category as keyof AgencyExpenses;
+              if (key in nextExpenses) {
+                const amount = Number(expense.amount) || 0;
+                nextExpenses[key] += expense.frequency === "yearly" ? amount / 12 : amount;
+              }
+            }
+            setExpenses(nextExpenses);
+            setLastSyncedAt(dashboard.latestSync?.completedAt ?? new Date().toISOString());
+            setSyncError(null);
+          }
+        } catch (error) {
+          if (active) setSyncError(error instanceof Error ? error.message : "Automatic sync failed");
+        } finally {
+          if (active) setSyncing(false);
+        }
+      }
     }
 
     if (window.parent === window) {
@@ -105,6 +162,37 @@ export default function App() {
     setExpenses((current) => ({ ...current, [key]: value }));
   }
 
+  async function runSync() {
+    setSyncing(true);
+    setSyncError(null);
+    try {
+      const headers = sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {};
+      const syncResponse = await fetch("/api/ghl/sync", { method: "POST", headers, cache: "no-store" });
+      if (!syncResponse.ok) {
+        const body = await syncResponse.json().catch(() => ({})) as { error?: string };
+        throw new Error(body.error ?? "Automatic sync failed");
+      }
+      const response = await fetch("/api/dashboard", { headers, cache: "no-store" });
+      if (!response.ok) throw new Error("Could not load synced agency data");
+      const data = await response.json() as {
+        locations?: Array<{ id: string; name: string; monthlySubscription: number; setupFee: number; usageMarkupPercent: number; usageCost: number }>;
+        latestSync?: { completedAt?: string | null } | null;
+      };
+      setClients((data.locations ?? []).map((location) => ({
+        id: location.id, name: location.name,
+        monthlySubscription: Number(location.monthlySubscription) || 0,
+        setupFee: Number(location.setupFee) || 0,
+        usageCost: Number(location.usageCost) || 0,
+        usageMarkupPercent: Number(location.usageMarkupPercent) || 0,
+      })));
+      setLastSyncedAt(data.latestSync?.completedAt ?? new Date().toISOString());
+    } catch (error) {
+      setSyncError(error instanceof Error ? error.message : "Automatic sync failed");
+    } finally {
+      setSyncing(false);
+    }
+  }
+
   return (
     <main className="app-shell">
       <header className="topbar">
@@ -118,6 +206,9 @@ export default function App() {
             <span className={`status-dot ${ghlConnected ? "connected" : "disconnected"}`} />
             {ghlConnected === null ? "Checking connection" : ghlConnected ? "HighLevel connected" : "Manual mode"}
           </div>
+          {ghlConnected && <button className="button-secondary" type="button" onClick={runSync} disabled={syncing}>
+            {syncing ? "Syncing…" : "Sync now"}
+          </button>}
           <a className="button-primary connect-button" href="/api/ghl/connect" target={window.parent === window ? undefined : "_top"}>
             {ghlConnected ? "Reconnect HighLevel" : "Connect HighLevel"}
           </a>
@@ -250,7 +341,10 @@ export default function App() {
           </section>
         </aside>
       </div>
-      <p className="footer-note">Estimates are based on the figures you enter. Setup fees are shown separately and are not included in recurring revenue.</p>
+      <p className="footer-note">
+        {ghlConnected ? (lastSyncedAt ? `HighLevel data last synced ${new Date(lastSyncedAt).toLocaleString()}.` : "HighLevel data is connected.") : "Connect HighLevel to import your agency locations and usage costs."}
+        {syncError ? ` Sync issue: ${syncError}` : ""}
+      </p>
     </main>
   );
 }
