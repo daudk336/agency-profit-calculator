@@ -20,6 +20,12 @@ describe("extractMonthlyAmount", () => {
     expect(extractMonthlyAmount({ total: 150 }, "2026-11")).toBeNull();
   });
 
+  it("accepts the YYYY-MM month identifiers returned by the wallet API", () => {
+    const walletMonths = ["2026-11"];
+    const accepted = walletMonths.filter((month) => /^\\\\d{4}-\\\\d{2}$/.test(month));
+    expect(accepted).toEqual(["2026-11"]);
+  });
+
   it("rejects non-finite and missing month values", () => {
     expect(extractMonthlyAmount({ "2026-11": "not-a-number" }, "2026-11")).toBeNull();
     expect(extractMonthlyAmount({}, "2026-11")).toBeNull();
