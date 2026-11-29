@@ -166,7 +166,7 @@ export default function App() {
     setSyncing(true);
     setSyncError(null);
     try {
-      const headers = sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {};
+      const headers: Record<string, string> = sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {};
       const syncResponse = await fetch("/api/ghl/sync", { method: "POST", headers, cache: "no-store" });
       if (!syncResponse.ok) {
         const body = await syncResponse.json().catch(() => ({})) as { error?: string };
