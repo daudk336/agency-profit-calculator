@@ -23,7 +23,7 @@ function numeric(value: unknown): number | null {
   return null;
 }
 
-function monthValue(row: Record<string, unknown>, month: string): number | null {
+export function extractMonthlyAmount(row: Record<string, unknown>, month: string): number | null {
   const direct = numeric(row[month]);
   if (direct !== null) return direct;
   const monthly = row.months;
@@ -123,7 +123,7 @@ export async function syncAgency(connectionId: string, agencyId: string): Promis
       const localLocationId = local.rows[0]?.id ?? null;
 
       for (const month of months) {
-        const amount = monthValue(row, month);
+        const amount = extractMonthlyAmount(row, month);
         if (amount === null) continue;
         const recordId = `wallet-month:${ghlLocationId}:${month}`;
         await pool.query(
