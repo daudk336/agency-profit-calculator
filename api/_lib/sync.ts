@@ -97,13 +97,20 @@ export async function syncAgency(connectionId: string, agencyId: string): Promis
       );
     }
 
-    const usage = await ghlGet<WalletByLocationResponse>("/wallet/usage-records/by-location", token, {
-      skip: "0", limit: "100", sortBy: "total", sortOrder: "desc",
-    });
-    const usageLocations = Array.isArray(usage.locations) ? usage.locations : [];
-    const months = Array.isArray(usage.months)
-      ? usage.months.filter((month): month is string => typeof month === "string" && /^\d{4}-\d{2}$/.test(month))
-      : [];
+    const usageLocations: Array<Record<string, unknown>> = [];
+    let months: string[] = [];
+    for (let skip = 0; skip < 10_000; skip += 100) {
+      const usagePage = await ghlGet<WalletByLocationResponse>("/wallet/usage-records/by-location", token, {
+        skip: String(skip), limit: "100", sortBy: "total", sortOrder: "desc",
+      });
+      const pageLocations = Array.isArray(usagePage.locations) ? usagePage.locations : [];
+      usageLocations.push(...pageLocations);
+      if (months.length === 0 && Array.isArray(usagePage.months)) {
+        months = usagePage.months.filter((month): month is string =>
+          typeof month === "string" && /^\\d{4}-\\d{2}$/.test(month));
+      }
+      if (pageLocations.length < 100) break;
+    }
 
     let usageRecordsSynced = 0;
     for (const row of usageLocations) {
