@@ -91,10 +91,10 @@ export default function App() {
             })));
             const nextExpenses = { ...emptyExpenses };
             for (const expense of dashboard.expenses ?? []) {
-              const key = expense.category as keyof AgencyExpenses;
+              const key = (expense.category === "ghl_plan" ? "ghlPlan" : expense.category) as keyof AgencyExpenses;
               if (key in nextExpenses) {
                 const amount = Number(expense.amount) || 0;
-                nextExpenses[key] += expense.frequency === "yearly" ? amount / 12 : amount;
+                nextExpenses[key] += expense.frequency === "annual" ? amount / 12 : amount;
               }
             }
             setExpenses(nextExpenses);
