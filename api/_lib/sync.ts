@@ -23,6 +23,10 @@ function numeric(value: unknown): number | null {
   return null;
 }
 
+export function isValidUsageMonth(value: unknown): value is string {
+  return typeof value === "string" && /^\\d{4}-\\d{2}$/.test(value);
+}
+
 export function extractMonthlyAmount(row: Record<string, unknown>, month: string): number | null {
   const direct = numeric(row[month]);
   if (direct !== null) return direct;
@@ -106,8 +110,7 @@ export async function syncAgency(connectionId: string, agencyId: string): Promis
       const pageLocations = Array.isArray(usagePage.locations) ? usagePage.locations : [];
       usageLocations.push(...pageLocations);
       if (months.length === 0 && Array.isArray(usagePage.months)) {
-        months = usagePage.months.filter((month): month is string =>
-          typeof month === "string" && /^\d{4}-\d{2}$/.test(month));
+        months = usagePage.months.filter(isValidUsageMonth);
       }
       if (pageLocations.length < 100) break;
     }
